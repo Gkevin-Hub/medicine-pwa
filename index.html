@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="吃药打卡">
+<meta name="theme-color" content="#1D9E75">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-152.png">
+<title>每日吃药记录</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --green-50: #E1F5EE;
+  --green-100: #9FE1CB;
+  --green-400: #1D9E75;
+  --green-600: #0F6E56;
+  --green-800: #085041;
+  --blue-50: #E6F1FB;
+  --blue-100: #B5D4F4;
+  --blue-600: #185FA5;
+  --amber-400: #EF9F27;
+  --bg: #f5f5f0;
+  --card: #ffffff;
+  --text-primary: #1a1a18;
+  --text-secondary: #5F5E5A;
+  --text-muted: #9a9890;
+  --border: rgba(0,0,0,0.09);
+  --border-hover: rgba(0,0,0,0.18);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --green-50: #0a2e22;
+    --green-100: #0F6E56;
+    --green-800: #9FE1CB;
+    --blue-50: #0a1f33;
+    --blue-100: #185FA5;
+    --blue-600: #85B7EB;
+    --bg: #161614;
+    --card: #222220;
+    --text-primary: #f0ede8;
+    --text-secondary: #a8a6a0;
+    --text-muted: #606060;
+    --border: rgba(255,255,255,0.09);
+    --border-hover: rgba(255,255,255,0.18);
+  }
+}
+
+html { height: 100%; background: var(--bg); }
+body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  background: var(--bg);
+  overflow-x: hidden;
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(20px + var(--safe-bottom));
+}
+
+/* Top bar */
+.top-bar {
+  background: var(--card);
+  border-bottom: 0.5px solid var(--border);
+  padding: calc(14px + var(--safe-top)) 20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.app-title {
+  font-size: 17px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -0.3px;
+}
+
+.pill-icon {
+  width: 30px; height: 30px;
+  background: var(--green-400);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+}
+
+.install-hint {
+  font-size: 11px;
+  color: var(--green-400);
+  background: var(--green-50);
+  border: 0.5px solid var(--green-100);
+  border-radius: 20px;
+  padding: 4px 10px;
+  cursor: pointer;
+  display: none;
+}
+
+/* Today card */
+.section { padding: 14px 14px 6px; }
+
+.today-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0.5px solid var(--border);
+  box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+}
+
+.today-left .lbl {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.today-left .date-str {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.check-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 20px;
+  border-radius: 24px;
+  border: 1.5px solid var(--border-hover);
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: all 0.18s ease;
+  user-select: none;
+  font-family: inherit;
+  -webkit-appearance: none;
+}
+
+.check-btn.taken {
+  background: var(--green-400);
+  border-color: var(--green-400);
+  color: #fff;
+}
+
+.check-btn:active { transform: scale(0.93); opacity: 0.85; }
+
+/* Stats */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 6px 14px;
+}
+
+.stat-card {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 13px 8px;
+  text-align: center;
+  border: 0.5px solid var(--border);
+}
+
+.stat-val {
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+  line-height: 1;
+  margin-bottom: 5px;
+}
+
+.stat-lbl { font-size: 11px; color: var(--text-muted); }
+
+.streak-card {
+  margin: 0 14px 6px;
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0.5px solid var(--border);
+}
+
+.streak-text { font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
+.streak-text b { color: var(--text-primary); font-weight: 700; }
+
+/* Calendar */
+.cal-section {
+  background: var(--card);
+  margin: 6px 14px 0;
+  border-radius: var(--radius);
+  border: 0.5px solid var(--border);
+  overflow: hidden;
+  flex: 1;
+}
+
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 10px;
+  border-bottom: 0.5px solid var(--border);
+}
+
+.month-title { font-size: 15px; font-weight: 700; }
+
+.cal-navs { display: flex; gap: 6px; }
+
+.nav-btn {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 0.5px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.nav-btn:active { transform: scale(0.88); }
+
+.day-headers {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 8px 8px 2px;
+}
+
+.dh {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  font-weight: 600;
+  padding: 2px 0;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 4px 8px 10px;
+  gap: 3px;
+}
+
+.day {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+  border: 1.5px solid transparent;
+  -webkit-user-select: none;
+}
+
+.day:not(.empty):not(.future):active { transform: scale(0.82); }
+.day.empty, .day.future { pointer-events: none; }
+.day.future { opacity: 0.25; }
+
+.dn {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+.day.today { background: var(--blue-50); border-color: var(--blue-100); }
+.day.today .dn { color: var(--blue-600); font-weight: 800; }
+
+.day.taken { background: var(--green-50); border-color: var(--green-100); }
+.day.taken .dn { color: var(--green-800); font-weight: 700; }
+
+.dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--green-400);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.day.taken .dot { opacity: 1; }
+
+/* Legend */
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px 14px;
+  border-top: 0.5px solid var(--border);
+}
+
+.leg { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+.leg-box { width: 13px; height: 13px; border-radius: 4px; }
+.leg-box.t { background: var(--green-50); border: 1.5px solid var(--green-100); }
+.leg-box.td { background: var(--blue-50); border: 1.5px solid var(--blue-100); }
+.leg-box.n { background: var(--bg); border: 1px solid var(--border-hover); }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: calc(30px + var(--safe-bottom));
+  left: 50%; transform: translateX(-50%) translateY(20px);
+  background: rgba(30,30,28,0.88);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0;
+  transition: all 0.25s ease;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 999;
+  backdrop-filter: blur(8px);
+}
+
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="top-bar">
+    <div class="app-title">
+      <div class="pill-icon">💊</div>
+      每日吃药
+    </div>
+    <div class="install-hint" id="install-btn" onclick="installPWA()">添加到桌面</div>
+  </div>
+
+  <div class="section">
+    <div class="today-card">
+      <div class="today-left">
+        <div class="lbl">今天</div>
+        <div class="date-str" id="today-label"></div>
+      </div>
+      <button class="check-btn" id="check-btn" onclick="toggleToday()">
+        <span id="check-icon">○</span>
+        <span id="check-text">记录已吃</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-val" id="stat-month">0</div>
+      <div class="stat-lbl">本月已吃</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="stat-total">0</div>
+      <div class="stat-lbl">累计天数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="stat-rate">0%</div>
+      <div class="stat-lbl">本月完成率</div>
+    </div>
+  </div>
+
+  <div class="streak-card">
+    <span style="font-size:20px">🔥</span>
+    <div class="streak-text">连续打卡 <b id="streak-count">0</b> 天，继续加油！</div>
+  </div>
+
+  <div class="cal-section">
+    <div class="cal-header">
+      <div class="month-title" id="month-title"></div>
+      <div class="cal-navs">
+        <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+        <button class="nav-btn" onclick="changeMonth(1)">›</button>
+      </div>
+    </div>
+    <div class="day-headers">
+      <div class="dh">日</div><div class="dh">一</div><div class="dh">二</div>
+      <div class="dh">三</div><div class="dh">四</div><div class="dh">五</div><div class="dh">六</div>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="legend">
+      <div class="leg"><div class="leg-box t"></div>已吃</div>
+      <div class="leg"><div class="leg-box td"></div>今天</div>
+      <div class="leg"><div class="leg-box n"></div>未记录</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'med-v1';
+const today = new Date(); today.setHours(0,0,0,0);
+const WD = ['日','一','二','三','四','五','六'];
+const MN = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+let vy = today.getFullYear(), vm = today.getMonth();
+let deferredPrompt = null;
+
+function dk(d) {
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)||'{}'); } catch(e) { return {}; } }
+function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch(e) {} }
+
+function streak(data) {
+  let s = 0, d = new Date(today);
+  while (data[dk(d)]) { s++; d.setDate(d.getDate()-1); }
+  return s;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function render() {
+  const data = load();
+  const tk = dk(today);
+  const taken = !!data[tk];
+
+  document.getElementById('today-label').textContent =
+    today.getFullYear()+'年'+(today.getMonth()+1)+'月'+today.getDate()+'日 周'+WD[today.getDay()];
+
+  const btn = document.getElementById('check-btn');
+  document.getElementById('check-icon').textContent = taken ? '✓' : '○';
+  document.getElementById('check-text').textContent = taken ? '今日已打卡' : '记录已吃';
+  btn.className = 'check-btn' + (taken ? ' taken' : '');
+
+  document.getElementById('month-title').textContent = vy+'年 '+MN[vm];
+
+  const first = new Date(vy, vm, 1);
+  const lastDay = new Date(vy, vm+1, 0).getDate();
+  const startDow = first.getDay();
+
+  let html = '';
+  for (let i = 0; i < startDow; i++) html += '<div class="day empty"></div>';
+  for (let d = 1; d <= lastDay; d++) {
+    const cd = new Date(vy, vm, d); cd.setHours(0,0,0,0);
+    const key = dk(cd);
+    const isToday = cd.getTime() === today.getTime();
+    const isFuture = cd > today;
+    const t = !!data[key];
+    let cls = 'day' + (isToday?' today':'') + (isFuture?' future':'') + (t?' taken':'');
+    const click = !isFuture ? (isToday ? 'onclick="toggleToday()"' : `onclick="toggleDay('${key}')"`) : '';
+    html += `<div class="${cls}" ${click}><span class="dn">${d}</span><span class="dot"></span></div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+
+  let mc = 0, mt = 0;
+  for (let d = 1; d <= lastDay; d++) {
+    const cd = new Date(vy, vm, d);
+    if (cd <= today) { mt++; if (data[dk(cd)]) mc++; }
+  }
+  document.getElementById('stat-month').textContent = mc;
+  document.getElementById('stat-total').textContent = Object.keys(data).length;
+  document.getElementById('stat-rate').textContent = mt ? Math.round(mc/mt*100)+'%' : '0%';
+  document.getElementById('streak-count').textContent = streak(data);
+}
+
+function toggleToday() {
+  const data = load(), key = dk(today);
+  if (data[key]) { delete data[key]; showToast('已取消打卡'); }
+  else { data[key] = true; showToast('✓ 打卡成功！'); }
+  save(data); render();
+}
+
+function toggleDay(key) {
+  const data = load();
+  if (data[key]) delete data[key]; else data[key] = true;
+  save(data); render();
+}
+
+function changeMonth(dir) {
+  vm += dir;
+  if (vm < 0) { vm = 11; vy--; }
+  if (vm > 11) { vm = 0; vy++; }
+  render();
+}
+
+// PWA install prompt
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-btn').style.display = 'block';
+});
+
+function installPWA() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('install-btn').style.display = 'none';
+    });
+  }
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-btn').style.display = 'none';
+  showToast('🎉 已添加到桌面！');
+});
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+render();
+</script>
+</body>
+</html>
